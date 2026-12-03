@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PL & EFL Championship Dynasty Simulator (2026/27)</title>
+<style>
+  :root {
+    --bg:#080b14; --card:#12172b; --border:#252f54; --accent:#00e5ff;
+    --pl:#a855f7; --efl:#f59e0b; --green:#00e676; --red:#ff5252;
+    --text:#e8ecf5; --muted:#8b95b8;
+    --zone-pro:rgba(0,230,118,0.14); --zone-po:rgba(245,158,11,0.13); --zone-rel:rgba(255,82,82,0.18);
+  }
+  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--text); margin:0; padding:10px; padding-bottom:60px; }
+  .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px; }
+  h1 { margin:0; font-size:18px; }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; align-items:center; width:100%; }
+  button, .file-btn { background:#1c2547; color:var(--text); border:1px solid var(--accent); padding:7px 11px; border-radius:6px; cursor:pointer; font-weight:600; font-size:12px; touch-action:manipulation; display:inline-flex; align-items:center; justify-content:center; }
+  button:hover:not(:disabled) { background:var(--accent); color:#000; }
+  button:disabled { opacity:0.35; cursor:not-allowed; border-color:var(--muted); }
+  .btn-pl { border-color:var(--pl); color:#d8b4fe; }
+  .btn-efl { border-color:var(--efl); color:#fcd34d; }
+  .btn-green { border-color:var(--green); color:var(--green); }
+  .btn-red { border-color:var(--red); color:var(--red); }
+  .btn-sm { padding:4px 8px; font-size:11.5px; }
+  .bar { background:#151c38; border:1px dashed var(--efl); border-radius:6px; padding:8px 10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; }
+  .league-switch { display:flex; gap:6px; margin-bottom:10px; }
+  .lg-btn { flex:1; padding:9px; font-size:13px; border-radius:6px; background:#0d1122; border:1px solid var(--border); color:var(--muted); font-weight:700; }
+  .lg-btn.active-pl { background:rgba(168,85,247,0.22); border-color:var(--pl); color:#fff; }
+  .lg-btn.active-efl { background:rgba(245,158,11,0.22); border-color:var(--efl); color:#fff; }
+  .tabs { display:flex; gap:5px; margin-bottom:10px; overflow-x:auto; padding-bottom:4px; }
+  .tab-btn { background:#0d1122; border:1px solid var(--border); color:var(--muted); padding:6px 11px; border-radius:6px; font-size:12px; white-space:nowrap; flex-shrink:0; }
+  .tab-btn.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:700; }
+  .md-tabs { display:flex; gap:4px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; }
+  .md-btn { background:#0d1122; border:1px solid var(--border); color:var(--muted); padding:5px 8px; border-radius:4px; font-size:11px; white-space:nowrap; flex-shrink:0; }
+  .md-btn.active { background:var(--accent); color:#000; border-color:var(--accent); font-weight:700; }
+  .md-btn.done { border-color:var(--green); color:var(--green); }
+  .grid { display:grid; grid-template-columns:1.2fr 1.3fr; gap:12px; }
+  @media (max-width:960px) {
+    .grid { grid-template-columns:1fr; }
+    .controls button { flex:1 1 auto; }
+  }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  th, td { padding:5px 4px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--muted); }
+  .num { text-align:center; }
+  tr.zone-pro { background:var(--zone-pro); }
+  tr.zone-po { background:var(--zone-po); }
+  tr.zone-rel { background:var(--zone-rel); }
+  input.ovr-input, input.score-input { width:36px; height:27px; background:#080b14; color:var(--accent); border:1px solid var(--border); border-radius:4px; padding:2px; text-align:center; font-weight:bold; font-size:12.5px; }
+  input.score-input { width:34px; color:#fcd34d; }
+  select, input.text-input { background:#080b14; color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 8px; font-size:12px; }
+  .badge { font-size:9.5px; padding:1px 5px; border-radius:3px; background:#263159; color:#fff; margin-left:4px; }
+  .badge-pro { background:#15803d; color:#fff; }
+  .badge-po { background:#b45309; color:#fff; }
+  .badge-rel { background:#b91c1c; color:#fff; }
+  .fixture-card { display:grid; grid-template-columns:1fr auto 1fr auto; align-items:center; gap:6px; padding:6px 4px; border-bottom:1px solid #1e2646; font-size:12px; }
+  .ko-box { background:#0c1020; border:1px solid var(--border); border-radius:6px; padding:10px; margin-bottom:10px; }
+  .ko-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .tie-row { display:flex; flex-direction:column; gap:6px; padding:8px 4px; border-bottom:1px dashed #1f2849; font-size:12px; }
+  .tie-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
+  .winner { color:var(--green); font-weight:bold; }
+  .log-box { background:#070a12; border:1px solid var(--border); padding:8px; border-radius:5px; font-size:11.5px; max-height:110px; overflow-y:auto; margin-bottom:10px; }
+  .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.88); display:none; justify-content:center; align-items:center; z-index:999; padding:10px; }
+  .modal-box { background:var(--card); border:2px solid var(--accent); border-radius:8px; max-width:900px; width:100%; max-height:90vh; overflow-y:auto; padding:14px; }
+  .swap-row { display:flex; flex-direction:column; gap:6px; padding:8px; border-bottom:1px solid var(--border); font-size:12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1 id="season-title">🏴󠁧󠁢󠁥󠁮󠁧󠁿 PL & EFL Championship — 2026/27</h1>
+    <div style="font-size:11px; color:var(--muted);">20 PL Teams (38 GWs) • 24 EFL Teams (46 GWs) • 3rd–8th Play-off • Manual League One Replacements</div>
+  </div>
+  <div class="controls">
+    <button id="btn-gen-fixtures" class="btn-efl" onclick="generateAllFixtures()">1. Generate Season Fixtures</button>
+    <button id="btn-sim-gw" onclick="simulateCurrentGW()" disabled>Sim Active League GW</button>
+    <button id="btn-sim-all" onclick="simulateAllLeagueGWs()" disabled>Sim All Active League GWs</button>
+    <button id="btn-next-season" class="btn-green" onclick="openOffSeasonModal()" disabled>Off-Season Promotion & Replacements ➔</button>
+  </div>
+</div>
+
+<div class="bar">
+  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+    <label class="file-btn btn-efl" style="background:#2b2308;">
+      📂 Load JSON <input type="file" id="json-loader" style="display:none;" accept=".json,application/json,text/plain,*/*" onchange="importBackupJSON(event)">
+    </label>
+    <button class="btn-sm btn-green" onclick="exportBackupJSON()">📥 Export JSON</button>
+    <button class="btn-sm btn-red" onclick="resetTo2026Initial()">🔄 Reset 2026/27</button>
+  </div>
+  <span id="sync-status" style="color:var(--muted); font-size:11px;">Local auto-save active</span>
+</div>
+
+<!-- OFF-SEASON PROMOTION, RELEGATION & EFL REPLACEMENT MODAL -->
+<div class="modal-overlay" id="offseason-modal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
+      <h3 style="margin:0; color:var(--green);">🔄 Off-Season Movement & Manual League One Replacements</h3>
+      <button class="btn-sm btn-red" onclick="closeOffSeasonModal()">✕</button>
+    </div>
+
+    <div id="auto-movement-summary" class="ko-box" style="font-size:12px; line-height:1.55;"></div>
+
+    <div class="ko-box" style="margin-bottom:10px; border-color:var(--efl);">
+      <div style="font-weight:bold; color:var(--efl); margin-bottom:6px;">➕ Add Custom League One Club to Pool</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <input id="new-club-name" class="text-input" placeholder="Club Name (e.g. Stockport County)" style="flex:1; min-width:160px;">
+        <input id="new-club-ovr" class="ovr-input" type="number" min="50" max="90" value="69" title="OVR Rating">
+        <button class="btn-sm btn-green" onclick="addCustomLeagueOneClub()">+ Add Club</button>
+      </div>
+    </div>
+
+    <div style="font-weight:bold; font-size:12.5px; color:var(--accent); margin-bottom:6px;">
+      Manually Replace the 3 Relegated EFL Championship Clubs (22nd, 23rd, 24th):
+    </div>
+    <div id="swap-rows-container"></div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn-red" onclick="closeOffSeasonModal()">Cancel</button>
+      <button class="btn-green" onclick="confirmOffSeasonAndAdvance()">✅ Confirm & Start Next Season ➔</button>
+    </div>
+  </div>
+</div>
+
+<div class="league-switch">
+  <button id="sw-pl" class="lg-btn active-pl" onclick="setActiveLeague('PL')">🟣 Premier League (20 Teams • 38 GWs)</button>
+  <button id="sw-efl" class="lg-btn" onclick="setActiveLeague('EFL')">🟠 EFL Championship (24 Teams • 46 GWs)</button>
+</div>
+
+<div class="grid">
+  <!-- LEFT PANEL: FIXTURES, PLAY-OFFS, HONORS, H2H -->
+  <div class="panel">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabbtn-fixtures" onclick="switchTab('fixtures', this)">📅 Fixtures</button>
+      <button class="tab-btn" id="tabbtn-playoffs" onclick="switchTab('playoffs', this)">🏆 EFL 3–8 Play-offs</button>
+      <button class="tab-btn" id="tabbtn-honors" onclick="switchTab('honors', this)">📜 Roll of Honor</button>
+      <button class="tab-btn" id="tabbtn-h2h" onclick="switchTab('h2h', this)">⚔️ H2H (<span id="h2h-total-pill">0</span>)</button>
+    </div>
+
+    <div id="transition-log" class="log-box">
+      Click <b>1. Generate Season Fixtures</b> to draw the 38-week Premier League and 46-week EFL Championship schedules for 2026/27.
+    </div>
+
+    <div id="tab-fixtures">
+      <div class="md-tabs" id="md-tabs-bar"></div>
+      <div id="md-actions-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"></div>
+      <div id="fixtures-list" style="max-height:540px; overflow-y:auto;"></div>
+    </div>
+
+    <div id="tab-playoffs" style="display:none;">
+      <div id="playoffs-area"></div>
+    </div>
+
+    <div id="tab-honors" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Season</th>
+            <th>🟣 PL Champion</th>
+            <th>⬇️ PL Relegated</th>
+            <th>🟠 EFL Champion</th>
+            <th>⬆️ EFL Promoted</th>
+          </tr>
+        </thead>
+        <tbody id="honors-body"></tbody>
+      </table>
+    </div>
+
+    <div id="tab-h2h" style="display:none;">
+      <div class="ko-box" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <select id="h2h-team-a" onchange="renderH2HTab()"></select>
+        <span>vs</span>
+        <select id="h2h-team-b" onchange="renderH2HTab()"></select>
+        <select id="h2h-season-filter" onchange="renderH2HTab()"><option value="ALL">All Seasons</option></select>
+        <button class="btn-sm" onclick="clearH2HFilter()">Reset</button>
+        <span id="h2h-summary-inline" style="font-weight:bold; color:var(--accent); width:100%;"></span>
+      </div>
+      <div style="max-height:430px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>Season</th><th>Comp</th><th style="text-align:right;">Home</th><th class="num">Score</th><th>Away</th></tr></thead>
+          <tbody id="h2h-history-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: ACTIVE LEAGUE STANDINGS -->
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <h3 id="table-heading" style="margin:0; font-size:15px;">🟣 Premier League Standings</h3>
+      <span id="table-legend" style="font-size:11px; color:var(--muted);">18th–20th Relegated to EFL</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Club</th>
+          <th class="num">Ovr</th>
+          <th class="num">P</th>
+          <th class="num">W</th>
+          <th class="num">D</th>
+          <th class="num">L</th>
+          <th class="num">GF</th>
+          <th class="num">GA</th>
+          <th class="num">GD</th>
+          <th class="num">Pts</th>
+        </tr>
+      </thead>
+      <tbody id="standings-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// Actual 2026-27 Premier League (20 Teams)
+const INITIAL_PL_2026 = [
+  { name: "Arsenal", rating: 89 },
+  { name: "Manchester City", rating: 89 },
+  { name: "Liverpool", rating: 88 },
+  { name: "Chelsea", rating: 85 },
+  { name: "Aston Villa", rating: 84 },
+  { name: "Newcastle United", rating: 84 },
+  { name: "Tottenham Hotspur", rating: 83 },
+  { name: "Manchester United", rating: 83 },
+  { name: "Brighton & Hove Albion", rating: 82 },
+  { name: "AFC Bournemouth", rating: 80 },
+  { name: "Brentford", rating: 80 },
+  { name: "Fulham", rating: 80 },
+  { name: "Crystal Palace", rating: 79 },
+  { name: "Everton", rating: 79 },
+  { name: "Nottingham Forest", rating: 79 },
+  { name: "Leeds United", rating: 78 },
+  { name: "Ipswich Town", rating: 77 },
+  { name: "Sunderland", rating: 76 },
+  { name: "Coventry City", rating: 75 },
+  { name: "Hull City", rating: 75 }
+];
+
+// Actual 2026-27 EFL Championship (24 Teams)
+const INITIAL_EFL_2026 = [
+  { name: "West Ham United", rating: 79 },
+  { name: "Wolverhampton Wanderers", rating: 78 },
+  { name: "Southampton", rating: 77 },
+  { name: "Burnley", rating: 76 },
+  { name: "Sheffield United", rating: 76 },
+  { name: "Middlesbrough", rating: 75 },
+  { name: "West Bromwich Albion", rating: 75 },
+  { name: "Norwich City", rating: 75 },
+  { name: "Birmingham City", rating: 74 },
+  { name: "Stoke City", rating: 74 },
+  { name: "Blackburn Rovers", rating: 74 },
+  { name: "Swansea City", rating: 74 },
+  { name: "Watford", rating: 74 },
+  { name: "Bristol City", rating: 73 },
+  { name: "Millwall", rating: 73 },
+  { name: "Queens Park Rangers", rating: 73 },
+  { name: "Cardiff City", rating: 73 },
+  { name: "Preston North End", rating: 73 },
+  { name: "Wrexham", rating: 72 },
+  { name: "Derby County", rating: 72 },
+  { name: "Bolton Wanderers", rating: 72 },
+  { name: "Portsmouth", rating: 72 },
+  { name: "Charlton Athletic", rating: 71 },
+  { name: "Lincoln City", rating: 70 }
+];
+
+// Reserve Pool of League One Clubs for Manual Off-Season Replacement
+const INITIAL_LEAGUE_ONE_POOL = [
+  { name: "Luton Town", rating: 72 },
+  { name: "Sheffield Wednesday", rating: 72 },
+  { name: "Oxford United", rating: 71 },
+  { name: "Plymouth Argyle", rating: 71 },
+  { name: "Huddersfield Town", rating: 71 },
+  { name: "Barnsley", rating: 71 },
+  { name: "Blackpool", rating: 70 },
+  { name: "Reading", rating: 70 },
+  { name: "Peterborough United", rating: 70 },
+  { name: "Stockport County", rating: 70 },
+  { name: "Rotherham United", rating: 70 },
+  { name: "Wigan Athletic", rating: 70 },
+  { name: "Wycombe Wanderers", rating: 69 },
+  { name: "Leyton Orient", rating: 69 },
+  { name: "Bradford City", rating: 69 },
+  { name: "Exeter City", rating: 68 }
+];
+
+let seasonYear = 2026;
+let activeLeague = "PL";
+let clubs = []; // { name, rating, division: "PL" | "EFL" | "L1" }
+let schedules = { PL: [], EFL: [] };
+let currentGW = { PL: 0, EFL: 0 };
+let standings = { PL: [], EFL: [] };
+let playoffs = {
+  drawn: false,
+  qf: [], // [0]: 5th vs 8th, [1]: 6th vs 7th (single leg at higher seed)
+  sf: [], // [0]: 3rd vs Winner(6/7), [1]: 4th vs Winner(5/8) (two legs)
+  finalMatch: null, // { team1, team2, score: null, winner: null, penText: "" }
+  winner: null
+};
+let matchArchive = [];
+let honorsList = [];
+let pendingEflSwaps = [];
+
+function currentSeasonLabel() {
+  return `${seasonYear}/${(seasonYear + 1).toString().slice(-2)}`;
+}
+
+function initFresh2026() {
+  seasonYear = 2026;
+  activeLeague = "PL";
+  clubs = [
+    ...INITIAL_PL_2026.map(c => ({ ...c, division: "PL" })),
+    ...INITIAL_EFL_2026.map(c => ({ ...c, division: "EFL" })),
+    ...INITIAL_LEAGUE_ONE_POOL.map(c => ({ ...c, division: "L1" }))
+  ];
+  schedules = { PL: [], EFL: [] };
+  currentGW = { PL: 0, EFL: 0 };
+  playoffs = { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
+  matchArchive = [];
+  honorsList = [];
+  rebuildStandingsArrays();
+  saveState();
+}
+
+function saveState() {
+  const payload = { seasonYear, clubs, schedules, currentGW, playoffs, matchArchive, honorsList };
+  localStorage.setItem("pl_efl_dynasty_v1", JSON.stringify(payload));
+  document.getElementById("sync-status").innerText = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+function loadState() {
+  const raw = localStorage.getItem("pl_efl_dynasty_v1");
+  if (!raw) {
+    initFresh2026();
+    return;
+  }
+  try {
+    const d = JSON.parse(raw);
+    if (!d.clubs || d.clubs.length < 44) {
+      initFresh2026();
+      return;
+    }
+    seasonYear = d.seasonYear || 2026;
+    clubs = d.clubs;
+    schedules = d.schedules || { PL: [], EFL: [] };
+    currentGW = d.currentGW || { PL: 0, EFL: 0 };
+    playoffs = d.playoffs || { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
+    matchArchive = d.matchArchive || [];
+    honorsList = d.honorsList || [];
+    rebuildStandingsArrays();
+  } catch (e) {
+    initFresh2026();
+  }
+}
+
+function resetTo2026Initial() {
+  if (confirm("Reset entire simulation back to the start of the 2026/27 season?")) {
+    initFresh2026();
+    bootUI();
+  }
+}
+
+function exportBackupJSON() {
+  saveState();
+  const data = localStorage.getItem("pl_efl_dynasty_v1");
+  const blob = new Blob([data], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `pl_efl_dynasty_${seasonYear}.json`;
+  a.click();
+}
+
+function importBackupJSON(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (!d.clubs || d.clubs.length < 44) throw new Error("Invalid PL/EFL save structure.");
+      seasonYear = d.seasonYear || 2026;
+      clubs = d.clubs;
+      schedules = d.schedules || { PL: [], EFL: [] };
+      currentGW = d.currentGW || { PL: 0, EFL: 0 };
+      playoffs = d.playoffs || { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
+      matchArchive = d.matchArchive || [];
+      honorsList = d.honorsList || [];
+      rebuildStandingsArrays();
+      saveState();
+      bootUI();
+      document.getElementById("transition-log").innerHTML = `✅ <b>Loaded Season ${currentSeasonLabel()} (${matchArchive.length} matches archived)!</b>`;
+    } catch (err) {
+      alert("Could not load JSON: " + err.message);
+    }
+  };
+  r.readAsText(f);
+  e.target.value = "";
+}
+
+// ============================================================================
+// DOUBLE ROUND-ROBIN SCHEDULE GENERATOR (CIRCLE METHOD)
+// ============================================================================
+function buildDoubleRoundRobin(teamNames) {
+  const list = [...teamNames].sort(() => Math.random() - 0.5);
+  const n = list.length;
+  const halfRounds = n - 1;
+  const firstHalf = [];
+  const secondHalf = [];
+
+  for (let r = 0; r < halfRounds; r++) {
+    const gw1 = [];
+    const gw2 = [];
+    for (let i = 0; i < n / 2; i++) {
+      const t1 = list[i];
+      const t2 = list[n - 1 - i];
+      const flip = (r % 2 === 1 && i === 0) || (i % 2 === 1);
+      const home = flip ? t2 : t1;
+      const away = flip ? t1 : t2;
+      gw1.push({ id: `gw${r}_m${i}`, homeName: home, awayName: away, played: false, gH: null, gA: null });
+      gw2.push({ id: `gw${r + halfRounds}_m${i}`, homeName: away, awayName: home, played: false, gH: null, gA: null });
+    }
+    firstHalf.push(gw1);
+    secondHalf.push(gw2);
+    // Rotate all teams except index 0
+    list.splice(1, 0, list.pop());
+  }
+  return [...firstHalf, ...secondHalf];
+}
+
+function generateAllFixtures() {
+  const plNames = clubs.filter(c => c.division === "PL").map(c => c.name);
+  const eflNames = clubs.filter(c => c.division === "EFL").map(c => c.name);
+  schedules.PL = buildDoubleRoundRobin(plNames);
+  schedules.EFL = buildDoubleRoundRobin(eflNames);
+  currentGW = { PL: 0, EFL: 0 };
+  playoffs = { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
+  document.getElementById("btn-gen-fixtures").disabled = true;
+  document.getElementById("transition-log").innerHTML =
+    `✅ <b>Generated ${currentSeasonLabel()} Fixtures!</b> Premier League: <b>38 Gameweeks</b> (380 matches) • EFL Championship: <b>46 Gameweeks</b> (552 matches).`;
+  recalculateAll();
+}
+
+// ============================================================================
+// STANDINGS, SIMULATION & RECALCULATION
+// ============================================================================
+function rebuildStandingsArrays() {
+  standings.PL = clubs.filter(c => c.division === "PL").map(c => ({ ...c, p:0, w:0, d:0, l:0, gf:0, ga:0, gd:0, pts:0 }));
+  standings.EFL = clubs.filter(c => c.division === "EFL").map(c => ({ ...c, p:0, w:0, d:0, l:0, gf:0, ga:0, gd:0, pts:0 }));
+}
+
+function isLeagueComplete(lg) {
+  const expected = lg === "PL" ? 38 : 46;
+  return schedules[lg].length === expected && schedules[lg].every(gw => gw.every(m => m.played));
+}
+
+function recordArchive(id, season, comp, home, away, gH, gA) {
+  const ex = matchArchive.find(m => m.id === id);
+  if (ex) { ex.home = home; ex.away = away; ex.gH = gH; ex.gA = gA; }
+  else matchArchive.unshift({ id, season, comp, home, away, gH, gA });
+}
+
+function recalculateAll() {
+  ["PL", "EFL"].forEach(lg => {
+    standings[lg].forEach(t => { t.p=0; t.w=0; t.d=0; t.l=0; t.gf=0; t.ga=0; t.gd=0; t.pts=0; });
+    schedules[lg].forEach((gw, gwIdx) => {
+      gw.forEach(m => {
+        if (m.played && m.gH !== null && m.gA !== null) {
+          const h = standings[lg].find(t => t.name === m.homeName);
+          const a = standings[lg].find(t => t.name === m.awayName);
+          if (!h || !a) return;
+          h.p++; a.p++;
+          h.gf += m.gH; h.ga += m.gA; h.gd = h.gf - h.ga;
+          a.gf += m.gA; a.ga += m.gH; a.gd = a.gf - a.ga;
+          if (m.gH > m.gA) { h.w++; a.l++; h.pts += 3; }
+          else if (m.gH < m.gA) { a.w++; h.l++; a.pts += 3; }
+          else { h.d++; a.d++; h.pts++; a.pts++; }
+          recordArchive(`s${seasonYear}_${lg}_${m.id}`, currentSeasonLabel(), `${lg} GW${gwIdx+1}`, h.name, a.name, m.gH, m.gA);
+        }
+      });
+    });
+    standings[lg].sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || a.name.localeCompare(b.name));
+  });
+
+  // Cascade & evaluate EFL 3rd-8th Play-offs if drawn
+  if (playoffs.drawn) {
+    playoffs.qf.forEach((t, idx) => {
+      if (t.score) {
+        const [g1, g2] = t.score;
+        if (g1 > g2) { t.winner = t.team1; t.penText = ""; }
+        else if (g2 > g1) { t.winner = t.team2; t.penText = ""; }
+        else { if (!t.winner) t.winner = t.team1; t.penText = ` (${t.winner.name} pens)`; }
+        recordArchive(`s${seasonYear}_EFL_PO_QF${idx}`, currentSeasonLabel(), "EFL PO QF", t.team1.name, t.team2.name, g1, g2);
+      }
+    });
+
+    // Cascade QF winners into Semi-Finals:
+    // SF[0]: 3rd place vs Winner(6th vs 7th)
+    // SF[1]: 4th place vs Winner(5th vs 8th)
+    if (playoffs.sf.length === 2) {
+      if (playoffs.qf[1]?.winner) playoffs.sf[0].team1 = playoffs.qf[1].winner;
+      if (playoffs.qf[0]?.winner) playoffs.sf[1].team1 = playoffs.qf[0].winner;
+
+      playoffs.sf.forEach((t, idx) => {
+        if (t.l1) recordArchive(`s${seasonYear}_EFL_PO_SF${idx}_L1`, currentSeasonLabel(), "EFL PO SF L1", t.team1.name, t.team2.name, t.l1[0], t.l1[1]);
+        if (t.l2) recordArchive(`s${seasonYear}_EFL_PO_SF${idx}_L2`, currentSeasonLabel(), "EFL PO SF L2", t.team2.name, t.team1.name, t.l2[1], t.l2[0]);
+        if (t.l1 && t.l2) {
+          const agg1 = t.l1[0] + t.l2[0];
+          const agg2 = t.l1[1] + t.l2[1];
+          if (agg1 > agg2) { t.winner = t.team1; t.penText = ""; }
+          else if (agg2 > agg1) { t.winner = t.team2; t.penText = ""; }
+          else { if (!t.winner) t.winner = t.team2; t.penText = ` (${t.winner.name} pens)`; }
+        }
+      });
+
+      if (playoffs.sf[0]?.winner && playoffs.sf[1]?.winner) {
+        if (!playoffs.finalMatch) {
+          playoffs.finalMatch = { team1: playoffs.sf[0].winner, team2: playoffs.sf[1].winner, score: null, winner: null, penText: "" };
+        } else {
+          playoffs.finalMatch.team1 = playoffs.sf[0].winner;
+          playoffs.finalMatch.team2 = playoffs.sf[1].winner;
+        }
+      }
+    }
+
+    if (playoffs.finalMatch && playoffs.finalMatch.score) {
+      const fm = playoffs.finalMatch;
+      const [g1, g2] = fm.score;
+      if (g1 > g2) { fm.winner = fm.team1; fm.penText = ""; }
+      else if (g2 > g1) { fm.winner = fm.team2; fm.penText = ""; }
+      else { if (!fm.winner) fm.winner = fm.team1; fm.penText = ` (${fm.winner.name} pens)`; }
+      playoffs.winner = fm.winner;
+      recordArchive(`s${seasonYear}_EFL_PO_FINAL`, currentSeasonLabel(), "EFL PO Final", fm.team1.name, fm.team2.name, g1, g2);
+    }
+  }
+
+  const plDone = isLeagueComplete("PL");
+  const eflDone = isLeagueComplete("EFL");
+  const activeDone = isLeagueComplete(activeLeague);
+  const hasSchedule = schedules[activeLeague].length > 0;
+
+  document.getElementById("btn-sim-gw").disabled = !hasSchedule || activeDone;
+  document.getElementById("btn-sim-all").disabled = !hasSchedule || activeDone;
+  document.getElementById("btn-next-season").disabled = !(plDone && eflDone && playoffs.winner);
+
+  renderStandings();
+  renderFixturesTab();
+  renderPlayoffsTab();
+  renderHonorsTab();
+  populateH2HDropdowns();
+  renderH2HTab();
+  saveState();
+}
+
+function poissonGoals(lambda) {
+  let L = Math.exp(-lambda), k = 0, p = 1;
+  do { k++; p *= Math.random(); } while (p > L);
+  return k - 1;
+}
+
+function simMatch(teamA, teamB, neutral = false) {
+  const rA = (clubs.find(c => c.name === teamA.name) || teamA).rating || 75;
+  const rB = (clubs.find(c => c.name === teamB.name) || teamB).rating || 75;
+  const diff = (rA - rB) + (neutral ? 0 : 2.5);
+  return [
+    poissonGoals(Math.max(0.3, 1.42 * Math.pow(10, diff / 26))),
+    poissonGoals(Math.max(0.3, 1.42 * Math.pow(10, -diff / 26)))
+  ];
+}
+
+function saveManualScore(lg, gwIdx, mIdx) {
+  const gH = parseInt(document.getElementById(`in_gh_${lg}_${gwIdx}_${mIdx}`).value);
+  const gA = parseInt(document.getElementById(`in_ga_${lg}_${gwIdx}_${mIdx}`).value);
+  if (isNaN(gH) || isNaN(gA) || gH < 0 || gA < 0) return;
+  schedules[lg][gwIdx][mIdx].gH = gH;
+  schedules[lg][gwIdx][mIdx].gA = gA;
+  schedules[lg][gwIdx][mIdx].played = true;
+  recalculateAll();
+}
+
+function simSingleMatch(lg, gwIdx, mIdx, skip = false) {
+  const m = schedules[lg][gwIdx][mIdx];
+  const h = standings[lg].find(t => t.name === m.homeName);
+  const a = standings[lg].find(t => t.name === m.awayName);
+  const [gH, gA] = simMatch(h, a, false);
+  m.gH = gH; m.gA = gA; m.played = true;
+  if (!skip) recalculateAll();
+}
+
+function simGW(lg, gwIdx) {
+  schedules[lg][gwIdx].forEach((m, i) => { if (!m.played) simSingleMatch(lg, gwIdx, i, true); });
+  const nxt = schedules[lg].findIndex(gw => gw.some(m => !m.played));
+  if (nxt !== -1) currentGW[lg] = nxt;
+  recalculateAll();
+}
+
+function simulateCurrentGW() {
+  const nxt = schedules[activeLeague].findIndex(gw => gw.some(m => !m.played));
+  if (nxt !== -1) { currentGW[activeLeague] = nxt; simGW(activeLeague, nxt); }
+}
+
+function simulateAllLeagueGWs() {
+  schedules[activeLeague].forEach((gw, gIdx) => {
+    gw.forEach((m, mIdx) => { if (!m.played) simSingleMatch(activeLeague, gIdx, mIdx, true); });
+  });
+  currentGW[activeLeague] = schedules[activeLeague].length - 1;
+  recalculateAll();
+}
+
+// ============================================================================
+// EFL 3RD–8TH PLACE PLAY-OFF BRACKET (QF: 5v8 & 6v7 -> SF: 3rd & 4th -> FINAL)
+// ============================================================================
+function startEFLPlayoffs() {
+  if (!isLeagueComplete("EFL")) return;
+  const efl = standings.EFL;
+  // Indices: 2 = 3rd, 3 = 4th, 4 = 5th, 5 = 6th, 6 = 7th, 7 = 8th
+  playoffs.drawn = true;
+  playoffs.qf = [
+    { id: 0, label: "QF 1 (5th vs 8th — Single Leg)", team1: efl[4], team2: efl[7], score: null, winner: null, penText: "" },
+    { id: 1, label: "QF 2 (6th vs 7th — Single Leg)", team1: efl[5], team2: efl[6], score: null, winner: null, penText: "" }
+  ];
+  playoffs.sf = [
+    { id: 0, label: "SF 1 (Winner 6th/7th vs 3rd)", team1: { name: "TBD (6th/7th)", rating: 74 }, team2: efl[2], l1: null, l2: null, winner: null, penText: "" },
+    { id: 1, label: "SF 2 (Winner 5th/8th vs 4th)", team1: { name: "TBD (5th/8th)", rating: 74 }, team2: efl[3], l1: null, l2: null, winner: null, penText: "" }
+  ];
+  playoffs.finalMatch = null;
+  playoffs.winner = null;
+  recalculateAll();
+}
+
+function savePOQF(idx) {
+  const g1 = parseInt(document.getElementById(`po_qf_${idx}_1`).value);
+  const g2 = parseInt(document.getElementById(`po_qf_${idx}_2`).value);
+  if (isNaN(g1) || isNaN(g2) || g1 < 0 || g2 < 0) return;
+  playoffs.qf[idx].score = [g1, g2];
+  recalculateAll();
+}
+
+function simPOQF() {
+  playoffs.qf.forEach(t => { t.score = simMatch(t.team1, t.team2, false); });
+  recalculateAll();
+}
+
+function savePOSF(idx) {
+  const l1_1 = parseInt(document.getElementById(`po_sf_${idx}_l1_1`).value);
+  const l1_2 = parseInt(document.getElementById(`po_sf_${idx}_l1_2`).value);
+  const l2_2 = parseInt(document.getElementById(`po_sf_${idx}_l2_2`).value);
+  const l2_1 = parseInt(document.getElementById(`po_sf_${idx}_l2_1`).value);
+  if (!isNaN(l1_1) && !isNaN(l1_2)) playoffs.sf[idx].l1 = [l1_1, l1_2];
+  if (!isNaN(l2_1) && !isNaN(l2_2)) playoffs.sf[idx].l2 = [l2_1, l2_2];
+  recalculateAll();
+}
+
+function simPOSFLeg(leg) {
+  playoffs.sf.forEach(t => {
+    if (leg === 1) t.l1 = simMatch(t.team1, t.team2, false);
+    else { const [g2, g1] = simMatch(t.team2, t.team1, false); t.l2 = [g1, g2]; }
+  });
+  recalculateAll();
+}
+
+function savePOFinal() {
+  const g1 = parseInt(document.getElementById("po_final_1").value);
+  const g2 = parseInt(document.getElementById("po_final_2").value);
+  if (isNaN(g1) || isNaN(g2) || g1 < 0 || g2 < 0) return;
+  playoffs.finalMatch.score = [g1, g2];
+  recalculateAll();
+}
+
+function simPOFinal() {
+  playoffs.finalMatch.score = simMatch(playoffs.finalMatch.team1, playoffs.finalMatch.team2, true);
+  recalculateAll();
+}
+
+function renderPlayoffsTab() {
+  const area = document.getElementById("playoffs-area");
+  const eflDone = isLeagueComplete("EFL");
+  if (!eflDone) {
+    area.innerHTML = `<div style="color:var(--muted); font-size:12.5px;">Complete all 46 EFL Championship Gameweeks to unlock the 3rd–8th Place Promotion Play-offs.</div>`;
+    return;
+  }
+  if (!playoffs.drawn) {
+    area.innerHTML = `
+      <div class="ko-box">
+        <h3 style="margin:0 0 8px 0; font-size:14px; color:var(--efl);">🏆 EFL Championship Play-offs (Places 3–8)</h3>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          • <b>Quarter-Finals (Single Leg):</b> 5th (${standings.EFL[4].name}) vs 8th (${standings.EFL[7].name}) &amp; 6th (${standings.EFL[5].name}) vs 7th (${standings.EFL[6].name})<br>
+          • <b>Semi-Finals (2 Legs):</b> 3rd (${standings.EFL[2].name}) &amp; 4th (${standings.EFL[3].name}) enter against QF winners<br>
+          • <b>Wembley Final:</b> Winner earns the 3rd promotion spot to the Premier League!
+        </div>
+        <button class="btn-efl" onclick="startEFLPlayoffs()">🎲 Launch 3rd–8th Play-off Bracket</button>
+      </div>`;
+    return;
+  }
+
+  const qfDone = playoffs.qf.every(t => t.winner);
+  const allSFL1 = qfDone && playoffs.sf.every(t => t.l1);
+
+  let html = `
+    <div class="ko-box">
+      <div class="ko-header">
+        <h3 style="margin:0; font-size:13px; color:var(--efl);">1. Quarter-Finals (5th vs 8th & 6th vs 7th — Single Leg)</h3>
+        <button class="btn-sm btn-efl" onclick="simPOQF()">⚽ Sim QFs</button>
+      </div>
+      ${playoffs.qf.map((t, i) => `
+        <div class="tie-row">
+          <div><span style="color:var(--muted); font-size:11px;">${t.label}</span><br><b>${t.team1.name}</b> vs <b>${t.team2.name}</b></div>
+          <div class="tie-controls">
+            <span>Score: <input id="po_qf_${i}_1" class="score-input" type="number" value="${t.score?t.score[0]:''}" onchange="savePOQF(${i})"> : <input id="po_qf_${i}_2" class="score-input" type="number" value="${t.score?t.score[1]:''}" onchange="savePOQF(${i})"></span>
+            ${t.winner ? `<span class="winner">➔ ${t.winner.name}${t.penText}</span>` : `<span style="color:var(--muted);">Pending</span>`}
+            <button class="btn-sm btn-green" onclick="savePOQF(${i})">💾</button>
+          </div>
+        </div>`).join("")}
+    </div>
+
+    <div class="ko-box">
+      <div class="ko-header">
+        <h3 style="margin:0; font-size:13px; color:var(--efl);">2. Semi-Finals (3rd & 4th Enter — Two Legs)</h3>
+        <div style="display:flex; gap:5px;">
+          <button class="btn-sm" onclick="simPOSFLeg(1)" ${!qfDone?'disabled':''}>Sim L1</button>
+          <button class="btn-sm btn-efl" onclick="simPOSFLeg(2)" ${!allSFL1?'disabled':''}>Sim L2</button>
+        </div>
+      </div>
+      ${playoffs.sf.map((t, i) => `
+        <div class="tie-row">
+          <div><span style="color:var(--muted); font-size:11px;">${t.label}</span><br><b>${t.team1.name}</b> vs <b>${t.team2.name}</b></div>
+          <div class="tie-controls">
+            <span>L1: <input id="po_sf_${i}_l1_1" class="score-input" type="number" value="${t.l1?t.l1[0]:''}" onchange="savePOSF(${i})">:<input id="po_sf_${i}_l1_2" class="score-input" type="number" value="${t.l1?t.l1[1]:''}" onchange="savePOSF(${i})"></span>
+            <span>L2: <input id="po_sf_${i}_l2_2" class="score-input" type="number" value="${t.l2?t.l2[1]:''}" onchange="savePOSF(${i})">:<input id="po_sf_${i}_l2_1" class="score-input" type="number" value="${t.l2?t.l2[0]:''}" onchange="savePOSF(${i})"></span>
+            ${(t.l1 && t.l2 && t.winner) ? `<span class="winner">Agg ${t.l1[0]+t.l2[0]}–${t.l1[1]+t.l2[1]} ➔ ${t.winner.name}</span>` : `<span style="color:var(--muted);">Pending</span>`}
+            <button class="btn-sm btn-green" onclick="savePOSF(${i})">💾</button>
+          </div>
+        </div>`).join("")}
+    </div>`;
+
+  if (playoffs.finalMatch) {
+    const fm = playoffs.finalMatch;
+    html += `
+      <div class="ko-box" style="border-color:var(--green);">
+        <div class="ko-header">
+          <h3 style="margin:0; font-size:13.5px; color:var(--green);">3. Wembley Play-off Final (Winner Promoted to PL)</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-sm btn-green" onclick="savePOFinal()">💾 Save</button>
+            <button class="btn-sm btn-efl" onclick="simPOFinal()">⚽ Sim Final</button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px;">
+          <b>${fm.team1.name}</b>
+          <input id="po_final_1" class="score-input" type="number" value="${fm.score?fm.score[0]:''}" onchange="savePOFinal()"> :
+          <input id="po_final_2" class="score-input" type="number" value="${fm.score?fm.score[1]:''}" onchange="savePOFinal()">
+          <b>${fm.team2.name}</b>
+          ${fm.winner ? `<span class="winner">⬆️ Promoted: ${fm.winner.name}${fm.penText}</span>` : ''}
+        </div>
+      </div>`;
+  }
+  area.innerHTML = html;
+}
+
+// ============================================================================
+// OFF-SEASON PROMOTION, RELEGATION & MANUAL LEAGUE ONE REPLACEMENTS
+// ============================================================================
+function openOffSeasonModal() {
+  const plRel = standings.PL.slice(17, 20); // 18th, 19th, 20th
+  const eflAuto = standings.EFL.slice(0, 2); // 1st, 2nd
+  const poWin = playoffs.winner;
+  const eflRel = standings.EFL.slice(21, 24); // 22nd, 23rd, 24th
+
+  document.getElementById("auto-movement-summary").innerHTML = `
+    <div style="margin-bottom:6px;"><b style="color:var(--pl);">🟣 Premier League Champion:</b> 🏆 ${standings.PL[0].name} (${standings.PL[0].pts} pts)</div>
+    <div style="margin-bottom:6px;"><b style="color:var(--red);">⬇️ Relegated from PL (18th–20th) ➔ EFL Championship:</b> ${plRel.map(t => t.name).join(", ")}</div>
+    <div><b style="color:var(--green);">⬆️ Promoted from EFL ➔ Premier League:</b> ${eflAuto[0].name} (1st), ${eflAuto[1].name} (2nd), <b>${poWin.name}</b> (3–8 Play-off Winner)</div>
+  `;
+
+  const l1Candidates = clubs.filter(c => c.division === "L1").sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+  pendingEflSwaps = eflRel.map((t, idx) => ({
+    outName: t.name,
+    rank: 22 + idx,
+    selectedIn: l1Candidates[idx]?.name || l1Candidates[0]?.name || ""
+  }));
+
+  renderOffSeasonSwapRows();
+  document.getElementById("offseason-modal").style.display = "flex";
+}
+
+function renderOffSeasonSwapRows() {
+  const l1Candidates = clubs.filter(c => c.division === "L1").sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+  document.getElementById("swap-rows-container").innerHTML = pendingEflSwaps.map((s, idx) => `
+    <div class="swap-row">
+      <div><span class="badge badge-rel">OUT (#${s.rank})</span> <b>${s.outName}</b> <span style="color:var(--muted);">(Relegated to League One)</span></div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="color:var(--green); font-weight:bold;">IN ➔</span>
+        <select id="l1-swap-${idx}" style="flex:1;" onchange="pendingEflSwaps[${idx}].selectedIn = this.value">
+          ${l1Candidates.map(c => `<option value="${c.name}" ${c.name === s.selectedIn ? "selected" : ""}>${c.name} (League One • OVR ${c.rating})</option>`).join("")}
+        </select>
+      </div>
+    </div>
+  `).join("");
+}
+
+function addCustomLeagueOneClub() {
+  const name = document.getElementById("new-club-name").value.trim();
+  const ovr = Math.max(50, Math.min(90, parseInt(document.getElementById("new-club-ovr").value) || 69));
+  if (!name) return alert("Enter a club name.");
+  if (clubs.some(c => c.name.toLowerCase() === name.toLowerCase())) return alert("Club already exists.");
+  clubs.push({ name, rating: ovr, division: "L1" });
+  document.getElementById("new-club-name").value = "";
+  renderOffSeasonSwapRows();
+}
+
+function closeOffSeasonModal() {
+  document.getElementById("offseason-modal").style.display = "none";
+}
+
+function confirmOffSeasonAndAdvance() {
+  const chosenL1 = [];
+  for (let i = 0; i < 3; i++) {
+    const val = document.getElementById(`l1-swap-${i}`).value;
+    if (chosenL1.includes(val)) return alert(`Duplicate club selected: ${val}. Pick 3 distinct clubs.`);
+    chosenL1.push(val);
+  }
+
+  const plChamp = standings.PL[0].name;
+  const plRelNames = standings.PL.slice(17, 20).map(t => t.name);
+  const eflChamp = standings.EFL[0].name;
+  const eflPromotedNames = [standings.EFL[0].name, standings.EFL[1].name, playoffs.winner.name];
+  const eflRelNames = pendingEflSwaps.map(s => s.outName);
+
+  honorsList.unshift({
+    season: currentSeasonLabel(),
+    plChamp,
+    plRel: plRelNames.join(", "),
+    eflChamp,
+    eflPromoted: eflPromotedNames.join(", ")
+  });
+
+  // Apply division transitions
+  clubs.forEach(c => {
+    if (plRelNames.includes(c.name)) c.division = "EFL";
+    else if (eflPromotedNames.includes(c.name)) c.division = "PL";
+    else if (eflRelNames.includes(c.name)) c.division = "L1";
+    else if (chosenL1.includes(c.name)) c.division = "EFL";
+  });
+
+  seasonYear++;
+  closeOffSeasonModal();
+  schedules = { PL: [], EFL: [] };
+  currentGW = { PL: 0, EFL: 0 };
+  playoffs = { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
+  rebuildStandingsArrays();
+  document.getElementById("btn-gen-fixtures").disabled = false;
+  document.getElementById("btn-next-season").disabled = true;
+  document.getElementById("transition-log").innerHTML =
+    `🎉 <b>Welcome to ${currentSeasonLabel()}!</b> Promoted to PL: <b>${eflPromotedNames.join(", ")}</b> • Promoted to EFL: <b>${chosenL1.join(", ")}</b>. Click <b>1. Generate Season Fixtures</b>!`;
+  bootUI();
+  switchTab("fixtures", document.getElementById("tabbtn-fixtures"));
+}
+
+// ============================================================================
+// UI RENDERING HELPERS
+// ============================================================================
+function setActiveLeague(lg) {
+  activeLeague = lg;
+  document.getElementById("sw-pl").className = `lg-btn ${lg === "PL" ? "active-pl" : ""}`;
+  document.getElementById("sw-efl").className = `lg-btn ${lg === "EFL" ? "active-efl" : ""}`;
+  recalculateAll();
+}
+
+function switchTab(id, btn) {
+  ["fixtures", "playoffs", "honors", "h2h"].forEach(k => {
+    document.getElementById(`tab-${k}`).style.display = k === id ? "block" : "none";
+  });
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function selectGW(gwIdx) {
+  currentGW[activeLeague] = gwIdx;
+  renderFixturesTab();
+}
+
+function updateRating(name, val) {
+  const n = Math.max(40, Math.min(99, parseInt(val) || 75));
+  const c = clubs.find(x => x.name === name);
+  if (c) c.rating = n;
+  ["PL", "EFL"].forEach(lg => {
+    const s = standings[lg].find(x => x.name === name);
+    if (s) s.rating = n;
+  });
+  saveState();
+}
+
+function renderStandings() {
+  const lg = activeLeague;
+  const rows = standings[lg];
+  document.getElementById("table-heading").innerText = lg === "PL" ? "🟣 Premier League Standings" : "🟠 EFL Championship Standings";
+  document.getElementById("table-legend").innerText = lg === "PL"
+    ? "18th–20th Relegated to EFL"
+    : "1st–2nd Auto PL • 3rd–8th Play-off • 22nd–24th Relegated";
+
+  document.getElementById("standings-body").innerHTML = rows.map((t, idx) => {
+    const rk = idx + 1;
+    let rowCls = "";
+    let tag = "";
+    if (lg === "PL") {
+      if (rk >= 18) { rowCls = "zone-rel"; tag = `<span class="badge badge-rel">REL</span>`; }
+      else if (rk === 1) { rowCls = "zone-pro"; tag = `<span class="badge badge-pro">1ST</span>`; }
+    } else {
+      if (rk <= 2) { rowCls = "zone-pro"; tag = `<span class="badge badge-pro">PRO</span>`; }
+      else if (rk <= 8) { rowCls = "zone-po"; tag = `<span class="badge badge-po">PO</span>`; }
+      else if (rk >= 22) { rowCls = "zone-rel"; tag = `<span class="badge badge-rel">REL</span>`; }
+    }
+    return `
+      <tr class="${rowCls}">
+        <td class="num">${rk}</td>
+        <td><b>${t.name}</b>${tag}</td>
+        <td class="num"><input class="ovr-input" type="number" inputmode="numeric" value="${t.rating}" onchange="updateRating('${t.name}', this.value)"></td>
+        <td class="num">${t.p}</td>
+        <td class="num">${t.w}</td>
+        <td class="num">${t.d}</td>
+        <td class="num">${t.l}</td>
+        <td class="num">${t.gf}</td>
+        <td class="num">${t.ga}</td>
+        <td class="num">${t.gd > 0 ? "+" + t.gd : t.gd}</td>
+        <td class="num"><b>${t.pts}</b></td>
+      </tr>`;
+  }).join("");
+}
+
+function renderFixturesTab() {
+  const lg = activeLeague;
+  const sched = schedules[lg];
+  const bar = document.getElementById("md-tabs-bar");
+  const act = document.getElementById("md-actions-bar");
+  const list = document.getElementById("fixtures-list");
+
+  if (!sched || sched.length === 0) {
+    bar.innerHTML = "";
+    act.innerHTML = "";
+    list.innerHTML = `<div style="color:var(--muted); font-size:12.5px;">Click <b>1. Generate Season Fixtures</b> above to create the ${lg === "PL" ? "38" : "46"} Gameweeks.</div>`;
+    return;
+  }
+
+  const gwIdx = currentGW[lg] || 0;
+  bar.innerHTML = sched.map((gw, i) =>
+    `<button class="md-btn ${i === gwIdx ? "active" : ""} ${gw.every(m => m.played) ? "done" : ""}" onclick="selectGW(${i})">GW${i + 1}</button>`
+  ).join("");
+
+  const curMatches = sched[gwIdx];
+  const unplayed = curMatches.filter(m => !m.played).length;
+  act.innerHTML = `
+    <b style="font-size:12px; color:var(--accent);">${lg} Gameweek ${gwIdx + 1} of ${sched.length}</b>
+    <button class="btn-sm ${lg === "PL" ? "btn-pl" : "btn-efl"}" onclick="simGW('${lg}', ${gwIdx})" ${unplayed === 0 ? "disabled" : ""}>Sim Unplayed (${unplayed})</button>
+  `;
+
+  list.innerHTML = curMatches.map((m, i) => `
+    <div class="fixture-card">
+      <div style="text-align:right;"><b>${m.homeName}</b></div>
+      <div>
+        <input id="in_gh_${lg}_${gwIdx}_${i}" class="score-input" type="number" inputmode="numeric" value="${m.played ? m.gH : ""}" onchange="saveManualScore('${lg}', ${gwIdx}, ${i})"> :
+        <input id="in_ga_${lg}_${gwIdx}_${i}" class="score-input" type="number" inputmode="numeric" value="${m.played ? m.gA : ""}" onchange="saveManualScore('${lg}', ${gwIdx}, ${i})">
+      </div>
+      <div><b>${m.awayName}</b></div>
+      <div style="display:flex; gap:4px;">
+        <button class="btn-sm btn-green" onclick="saveManualScore('${lg}', ${gwIdx}, ${i})">💾</button>
+        <button class="btn-sm" onclick="simSingleMatch('${lg}', ${gwIdx}, ${i})">Sim</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderHonorsTab() {
+  document.getElementById("honors-body").innerHTML = honorsList.length === 0
+    ? `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Complete a season to record champions, relegations, and promotions.</td></tr>`
+    : honorsList.map(h => `
+      <tr>
+        <td><span class="badge">${h.season}</span></td>
+        <td><b style="color:#d8b4fe;">🏆 ${h.plChamp}</b></td>
+        <td style="color:var(--red);">${h.plRel}</td>
+        <td><b style="color:#fcd34d;">🥇 ${h.eflChamp}</b></td>
+        <td style="color:var(--green);">${h.eflPromoted}</td>
+      </tr>`).join("");
+}
+
+function populateH2HDropdowns() {
+  const names = [...new Set([...clubs.map(c => c.name), ...matchArchive.map(m => m.home), ...matchArchive.map(m => m.away)])].sort();
+  const selA = document.getElementById("h2h-team-a");
+  const selB = document.getElementById("h2h-team-b");
+  const curA = selA.value || "ALL";
+  const curB = selB.value || "ALL";
+  const opts = `<option value="ALL">-- All Clubs --</option>` + names.map(n => `<option value="${n}">${n}</option>`).join("");
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  if ([...names, "ALL"].includes(curA)) selA.value = curA;
+  if ([...names, "ALL"].includes(curB)) selB.value = curB;
+
+  const selS = document.getElementById("h2h-season-filter");
+  const curS = selS.value || "ALL";
+  const sList = [...new Set(matchArchive.map(m => m.season))].sort().reverse();
+  selS.innerHTML = `<option value="ALL">All Seasons (${matchArchive.length})</option>` + sList.map(s => `<option value="${s}">${s}</option>`).join("");
+  if ([...sList, "ALL"].includes(curS)) selS.value = curS;
+}
+
+function clearH2HFilter() {
+  document.getElementById("h2h-team-a").value = "ALL";
+  document.getElementById("h2h-team-b").value = "ALL";
+  document.getElementById("h2h-season-filter").value = "ALL";
+  renderH2HTab();
+}
+
+function renderH2HTab() {
+  document.getElementById("h2h-total-pill").innerText = matchArchive.length;
+  const tA = document.getElementById("h2h-team-a").value;
+  const tB = document.getElementById("h2h-team-b").value;
+  const sF = document.getElementById("h2h-season-filter").value;
+
+  const flt = matchArchive.filter(m => {
+    if (sF !== "ALL" && m.season !== sF) return false;
+    if (tA === "ALL" && tB === "ALL") return true;
+    if (tA !== "ALL" && tB === "ALL") return m.home === tA || m.away === tA;
+    if (tA === "ALL" && tB !== "ALL") return m.home === tB || m.away === tB;
+    return (m.home === tA && m.away === tB) || (m.home === tB && m.away === tA);
+  });
+
+  let sumTxt = `${flt.length} matches`;
+  if (tA !== "ALL" && tB !== "ALL" && tA !== tB) {
+    let wA = 0, wB = 0, d = 0;
+    flt.forEach(m => {
+      const g1 = m.home === tA ? m.gH : m.gA;
+      const g2 = m.home === tA ? m.gA : m.gH;
+      if (g1 > g2) wA++; else if (g2 > g1) wB++; else d++;
+    });
+    sumTxt = `${tA} ${wA}W – ${d}D – ${wB}W ${tB}`;
+  }
+  document.getElementById("h2h-summary-inline").innerText = sumTxt;
+
+  document.getElementById("h2h-history-body").innerHTML = flt.slice(0, 300).map(m => `
+    <tr>
+      <td><span class="badge">${m.season}</span></td>
+      <td style="color:var(--muted);">${m.comp}</td>
+      <td style="text-align:right;">${m.home}</td>
+      <td class="num" style="color:#fcd34d; font-weight:bold;">${m.gH} – ${m.gA}</td>
+      <td>${m.away}</td>
+    </tr>
+  `).join("");
+}
+
+function bootUI() {
+  document.getElementById("season-title").innerText = `🏴󠁧󠁢󠁥󠁮󠁧󠁿 PL & EFL Championship — ${currentSeasonLabel()}`;
+  document.getElementById("btn-gen-fixtures").disabled = schedules.PL.length > 0;
+  recalculateAll();
+}
+
+loadState();
+bootUI();
+</script>
+</body>
+</html>
