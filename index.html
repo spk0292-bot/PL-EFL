@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>PL & EFL Championship Dynasty Simulator (2026/27)</title>
+<title>PL & EFL Championship Dynasty Simulator</title>
 <style>
   :root {
     --bg:#080b14; --card:#12172b; --border:#252f54; --accent:#00e5ff;
@@ -73,7 +73,7 @@
 <div class="header">
   <div>
     <h1 id="season-title">🏴󠁧󠁢󠁥󠁮󠁧󠁿 PL & EFL Championship — 2026/27</h1>
-    <div style="font-size:11px; color:var(--muted);">20 PL Teams (38 GWs) • 24 EFL Teams (46 GWs) • 3rd–8th Play-off • Manual League One Replacements</div>
+    <div style="font-size:11px; color:var(--muted);">20 PL Teams (10–11 Balanced Engine) • 24 EFL Teams (19–20 4-Pot Chaos) • 3rd–8th Play-off</div>
   </div>
   <div class="controls">
     <button id="btn-gen-fixtures" class="btn-efl" onclick="generateAllFixtures()">1. Generate Season Fixtures</button>
@@ -141,7 +141,7 @@
     </div>
 
     <div id="transition-log" class="log-box">
-      Click <b>1. Generate Season Fixtures</b> to draw the 38-week Premier League and 46-week EFL Championship schedules for 2026/27.
+      Click <b>1. Generate Season Fixtures</b> to draw the 38-week Premier League and 46-week EFL Championship schedules.
     </div>
 
     <div id="tab-fixtures">
@@ -215,7 +215,185 @@
 </div>
 
 <script>
-// Actual 2026-27 Premier League (20 Teams)
+// ============================================================================
+// 1. SEASON-BASED SIM ENGINE CONFIG (PL 2010-11 Balanced + EFL 2019-20 Chaos)
+// ============================================================================
+const SIM_CONFIG = {
+  PL_TEMPLATES: {
+    "Man Utd":     { pot: 1, hGF: 49, hGA: 12, aGF: 29, aGA: 25 },
+    "Chelsea":     { pot: 1, hGF: 39, hGA: 13, aGF: 30, aGA: 20 },
+    "Man City":    { pot: 1, hGF: 34, hGA: 12, aGF: 26, aGA: 21 },
+    "Arsenal":     { pot: 1, hGF: 33, hGA: 15, aGF: 39, aGA: 28 },
+    "Spurs":       { pot: 2, hGF: 30, hGA: 19, aGF: 25, aGA: 27 },
+    "Liverpool":   { pot: 2, hGF: 37, hGA: 14, aGF: 22, aGA: 30 },
+    "Everton":     { pot: 2, hGF: 31, hGA: 23, aGF: 20, aGA: 22 },
+    "Fulham":      { pot: 2, hGF: 30, hGA: 23, aGF: 19, aGA: 20 },
+    "Aston Villa": { pot: 3, hGF: 26, hGA: 19, aGF: 22, aGA: 40 },
+    "Sunderland":  { pot: 3, hGF: 25, hGA: 27, aGF: 20, aGA: 29 },
+    "West Brom":   { pot: 3, hGF: 30, hGA: 30, aGF: 26, aGA: 41 },
+    "Newcastle":   { pot: 3, hGF: 41, hGA: 27, aGF: 15, aGA: 30 },
+    "Stoke":       { pot: 4, hGF: 31, hGA: 18, aGF: 15, aGA: 30 },
+    "Bolton":      { pot: 4, hGF: 34, hGA: 24, aGF: 18, aGA: 32 },
+    "Blackburn":   { pot: 4, hGF: 22, hGA: 16, aGF: 24, aGA: 43 },
+    "Wigan":       { pot: 4, hGF: 22, hGA: 34, aGF: 18, aGA: 27 },
+    "Wolves":      { pot: 5, hGF: 30, hGA: 30, aGF: 16, aGA: 36 },
+    "Birmingham":  { pot: 5, hGF: 19, hGA: 22, aGF: 18, aGA: 36 },
+    "Blackpool":   { pot: 5, hGF: 30, hGA: 37, aGF: 25, aGA: 41 },
+    "West Ham":    { pot: 5, hGF: 24, hGA: 31, aGF: 19, aGA: 39 }
+  },
+
+  EFL_POT_POOLS: {
+    1: [
+      { hGF: 40, hGA: 14, aGF: 37, aGA: 21 },
+      { hGF: 44, hGA: 27, aGF: 33, aGA: 18 },
+      { hGF: 44, hGA: 18, aGF: 36, aGA: 20 },
+      { hGF: 40, hGA: 26, aGF: 24, aGA: 22 },
+      { hGF: 35, hGA: 21, aGF: 33, aGA: 37 },
+      { hGF: 27, hGA: 23, aGF: 35, aGA: 30 }
+    ],
+    2: [
+      { hGF: 27, hGA: 27, aGF: 31, aGA: 23 },
+      { hGF: 33, hGA: 25, aGF: 24, aGA: 26 },
+      { hGF: 39, hGA: 29, aGF: 20, aGA: 25 },
+      { hGF: 33, hGA: 21, aGF: 29, aGA: 43 },
+      { hGF: 33, hGA: 24, aGF: 33, aGA: 39 },
+      { hGF: 30, hGA: 33, aGF: 30, aGA: 32 }
+    ],
+    3: [
+      { hGF: 42, hGA: 42, aGF: 25, aGA: 34 },
+      { hGF: 26, hGA: 34, aGF: 33, aGA: 24 },
+      { hGF: 36, hGA: 26, aGF: 26, aGA: 42 },
+      { hGF: 19, hGA: 30, aGF: 39, aGA: 36 },
+      { hGF: 20, hGA: 29, aGF: 28, aGA: 32 },
+      { hGF: 26, hGA: 30, aGF: 26, aGA: 40 }
+    ],
+    4: [
+      { hGF: 33, hGA: 37, aGF: 21, aGA: 45 },
+      { hGF: 33, hGA: 42, aGF: 21, aGA: 33 },
+      { hGF: 29, hGA: 33, aGF: 20, aGA: 36 },
+      { hGF: 28, hGA: 27, aGF: 22, aGA: 38 },
+      { hGF: 30, hGA: 27, aGF: 27, aGA: 29 },
+      { hGF: 30, hGA: 41, aGF: 27, aGA: 46 }
+    ]
+  }
+};
+
+function createDefaultSimState() {
+  return {
+    plMapping: {
+      "Arsenal":                 "Man Utd",
+      "Liverpool":               "Chelsea",
+      "Manchester City":         "Man City",
+      "Chelsea":                 "Arsenal",
+      "Aston Villa":             "Spurs",
+      "Manchester United":       "Liverpool",
+      "Newcastle United":        "Everton",
+      "Tottenham Hotspur":       "Fulham",
+      "AFC Bournemouth":         "Aston Villa",
+      "Brighton & Hove Albion":  "Sunderland",
+      "Brentford":               "West Brom",
+      "Nottingham Forest":       "Newcastle",
+      "Everton":                 "Stoke",
+      "Crystal Palace":          "Bolton",
+      "Sunderland":              "Blackburn",
+      "Burnley":                 "Wigan",
+      "Southampton":             "Wolves",
+      "Ipswich Town":            "Birmingham",
+      "Millwall":                "Blackpool",
+      "Norwich City":            "West Ham"
+    },
+    eflPotOrder: [
+      "Coventry City", "Leeds United", "Fulham",
+      "Wolverhampton Wanderers", "Hull City", "West Ham United",
+      "Middlesbrough", "Swansea City", "West Bromwich Albion",
+      "Stoke City", "Birmingham City", "Wrexham",
+      "Queens Park Rangers", "Sheffield United", "Bristol City",
+      "Charlton Athletic", "Derby County", "Portsmouth",
+      "Reading", "Blackpool", "Oxford United",
+      "Cardiff City", "Bolton Wanderers", "Stockport County"
+    ],
+    plSeasonDrift: {}
+  };
+}
+
+let simState = createDefaultSimState();
+
+function initPLSeasonForm() {
+  simState.plSeasonDrift = {};
+  Object.keys(simState.plMapping).forEach(team => {
+    simState.plSeasonDrift[team] = {
+      att: 0.88 + Math.random() * 0.24,
+      def: 0.88 + Math.random() * 0.24
+    };
+  });
+}
+
+function getBalancedPLProfile(teamName, ownWeight = 0.55, potWeight = 0.30) {
+  const LEAGUE_AVG = { hGF: 30.85, hGA: 22.30, aGF: 22.30, aGA: 30.85 };
+  const tplName = simState.plMapping[teamName];
+  const base = SIM_CONFIG.PL_TEMPLATES[tplName];
+  if (!base) return LEAGUE_AVG;
+
+  const avgWeight = Math.max(0, 1 - ownWeight - potWeight);
+  const potMates = Object.keys(SIM_CONFIG.PL_TEMPLATES).filter(
+    k => SIM_CONFIG.PL_TEMPLATES[k].pot === base.pot && k !== tplName
+  );
+  const mate = SIM_CONFIG.PL_TEMPLATES[potMates[Math.floor(Math.random() * potMates.length)]];
+
+  return {
+    hGF: base.hGF * ownWeight + mate.hGF * potWeight + LEAGUE_AVG.hGF * avgWeight,
+    hGA: base.hGA * ownWeight + mate.hGA * potWeight + LEAGUE_AVG.hGA * avgWeight,
+    aGF: base.aGF * ownWeight + mate.aGF * potWeight + LEAGUE_AVG.aGF * avgWeight,
+    aGA: base.aGA * ownWeight + mate.aGA * potWeight + LEAGUE_AVG.aGA * avgWeight
+  };
+}
+
+function getEFLPot(teamName) {
+  const idx = simState.eflPotOrder.indexOf(teamName);
+  if (idx === -1) return 3;
+  return Math.min(4, Math.floor(idx / 6) + 1);
+}
+
+function advanceSeasonProfiles(relegatedFromPL, promotedToPL, relegatedFromEFL, promotedToEFL) {
+  // 1. Update PL 2010-11 Templates
+  const BOTTOM_3_TPLS = ["Birmingham", "Blackpool", "West Ham"];
+  const vacatedTpls = [];
+
+  relegatedFromPL.forEach(club => {
+    if (simState.plMapping[club]) {
+      vacatedTpls.push(simState.plMapping[club]);
+      delete simState.plMapping[club];
+    }
+  });
+
+  const freeUpgradeTpls = vacatedTpls.filter(t => !BOTTOM_3_TPLS.includes(t));
+  Object.keys(simState.plMapping).forEach(survivor => {
+    if (BOTTOM_3_TPLS.includes(simState.plMapping[survivor]) && freeUpgradeTpls.length > 0) {
+      simState.plMapping[survivor] = freeUpgradeTpls.shift();
+    }
+  });
+
+  promotedToPL.forEach((club, idx) => {
+    simState.plMapping[club] = BOTTOM_3_TPLS[idx];
+  });
+
+  // 2. Update EFL Championship 4-Pot Order (Relegated PL -> Pot 1, rest displaced down)
+  const exitingEFL = new Set([...promotedToPL, ...relegatedFromEFL]);
+  const survivingEFL = simState.eflPotOrder.filter(club => !exitingEFL.has(club));
+
+  simState.eflPotOrder = [
+    ...relegatedFromPL,
+    ...survivingEFL,
+    ...promotedToEFL
+  ];
+
+  // 3. Roll fresh season-long form drift for the new PL season
+  initPLSeasonForm();
+}
+
+// ============================================================================
+// 2. INITIAL 2026-27 CLUBS & CORE STATE
+// ============================================================================
 const INITIAL_PL_2026 = [
   { name: "Arsenal", rating: 89 },
   { name: "Manchester City", rating: 89 },
@@ -239,7 +417,6 @@ const INITIAL_PL_2026 = [
   { name: "Hull City", rating: 75 }
 ];
 
-// Actual 2026-27 EFL Championship (24 Teams)
 const INITIAL_EFL_2026 = [
   { name: "West Ham United", rating: 79 },
   { name: "Wolverhampton Wanderers", rating: 78 },
@@ -267,7 +444,6 @@ const INITIAL_EFL_2026 = [
   { name: "Lincoln City", rating: 70 }
 ];
 
-// Reserve Pool of League One Clubs for Manual Off-Season Replacement
 const INITIAL_LEAGUE_ONE_POOL = [
   { name: "Luton Town", rating: 72 },
   { name: "Sheffield Wednesday", rating: 72 },
@@ -289,17 +465,11 @@ const INITIAL_LEAGUE_ONE_POOL = [
 
 let seasonYear = 2026;
 let activeLeague = "PL";
-let clubs = []; // { name, rating, division: "PL" | "EFL" | "L1" }
+let clubs = [];
 let schedules = { PL: [], EFL: [] };
 let currentGW = { PL: 0, EFL: 0 };
 let standings = { PL: [], EFL: [] };
-let playoffs = {
-  drawn: false,
-  qf: [], // [0]: 5th vs 8th, [1]: 6th vs 7th (single leg at higher seed)
-  sf: [], // [0]: 3rd vs Winner(6/7), [1]: 4th vs Winner(5/8) (two legs)
-  finalMatch: null, // { team1, team2, score: null, winner: null, penText: "" }
-  winner: null
-};
+let playoffs = { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
 let matchArchive = [];
 let honorsList = [];
 let pendingEflSwaps = [];
@@ -321,12 +491,14 @@ function initFresh2026() {
   playoffs = { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
   matchArchive = [];
   honorsList = [];
+  simState = createDefaultSimState();
+  initPLSeasonForm();
   rebuildStandingsArrays();
   saveState();
 }
 
 function saveState() {
-  const payload = { seasonYear, clubs, schedules, currentGW, playoffs, matchArchive, honorsList };
+  const payload = { seasonYear, clubs, schedules, currentGW, playoffs, matchArchive, honorsList, simState };
   localStorage.setItem("pl_efl_dynasty_v1", JSON.stringify(payload));
   document.getElementById("sync-status").innerText = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 }
@@ -350,6 +522,8 @@ function loadState() {
     playoffs = d.playoffs || { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
     matchArchive = d.matchArchive || [];
     honorsList = d.honorsList || [];
+    simState = d.simState || createDefaultSimState();
+    if (!simState.plSeasonDrift || Object.keys(simState.plSeasonDrift).length === 0) initPLSeasonForm();
     rebuildStandingsArrays();
   } catch (e) {
     initFresh2026();
@@ -388,10 +562,12 @@ function importBackupJSON(e) {
       playoffs = d.playoffs || { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
       matchArchive = d.matchArchive || [];
       honorsList = d.honorsList || [];
+      simState = d.simState || createDefaultSimState();
+      if (!simState.plSeasonDrift || Object.keys(simState.plSeasonDrift).length === 0) initPLSeasonForm();
       rebuildStandingsArrays();
       saveState();
       bootUI();
-      document.getElementById("transition-log").innerHTML = `✅ <b>Loaded Season ${currentSeasonLabel()} (${matchArchive.length} matches archived)!</b>`;
+      document.getElementById("transition-log").innerHTML = `✅ <b>Loaded Season ${currentSeasonLabel()} (${matchArchive.length} matches archived) with PL 10–11 & EFL 19–20 engines active!</b>`;
     } catch (err) {
       alert("Could not load JSON: " + err.message);
     }
@@ -401,7 +577,7 @@ function importBackupJSON(e) {
 }
 
 // ============================================================================
-// DOUBLE ROUND-ROBIN SCHEDULE GENERATOR (CIRCLE METHOD)
+// 3. DOUBLE ROUND-ROBIN SCHEDULE GENERATOR (CIRCLE METHOD)
 // ============================================================================
 function buildDoubleRoundRobin(teamNames) {
   const list = [...teamNames].sort(() => Math.random() - 0.5);
@@ -424,7 +600,6 @@ function buildDoubleRoundRobin(teamNames) {
     }
     firstHalf.push(gw1);
     secondHalf.push(gw2);
-    // Rotate all teams except index 0
     list.splice(1, 0, list.pop());
   }
   return [...firstHalf, ...secondHalf];
@@ -437,6 +612,7 @@ function generateAllFixtures() {
   schedules.EFL = buildDoubleRoundRobin(eflNames);
   currentGW = { PL: 0, EFL: 0 };
   playoffs = { drawn: false, qf: [], sf: [], finalMatch: null, winner: null };
+  if (!simState.plSeasonDrift || Object.keys(simState.plSeasonDrift).length === 0) initPLSeasonForm();
   document.getElementById("btn-gen-fixtures").disabled = true;
   document.getElementById("transition-log").innerHTML =
     `✅ <b>Generated ${currentSeasonLabel()} Fixtures!</b> Premier League: <b>38 Gameweeks</b> (380 matches) • EFL Championship: <b>46 Gameweeks</b> (552 matches).`;
@@ -444,7 +620,7 @@ function generateAllFixtures() {
 }
 
 // ============================================================================
-// STANDINGS, SIMULATION & RECALCULATION
+// 4. STANDINGS, SIMULATION & RECALCULATION
 // ============================================================================
 function rebuildStandingsArrays() {
   standings.PL = clubs.filter(c => c.division === "PL").map(c => ({ ...c, p:0, w:0, d:0, l:0, gf:0, ga:0, gd:0, pts:0 }));
@@ -484,7 +660,6 @@ function recalculateAll() {
     standings[lg].sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || a.name.localeCompare(b.name));
   });
 
-  // Cascade & evaluate EFL 3rd-8th Play-offs if drawn
   if (playoffs.drawn) {
     playoffs.qf.forEach((t, idx) => {
       if (t.score) {
@@ -496,9 +671,6 @@ function recalculateAll() {
       }
     });
 
-    // Cascade QF winners into Semi-Finals:
-    // SF[0]: 3rd place vs Winner(6th vs 7th)
-    // SF[1]: 4th place vs Winner(5th vs 8th)
     if (playoffs.sf.length === 2) {
       if (playoffs.qf[1]?.winner) playoffs.sf[0].team1 = playoffs.qf[1].winner;
       if (playoffs.qf[0]?.winner) playoffs.sf[1].team1 = playoffs.qf[0].winner;
@@ -555,19 +727,70 @@ function recalculateAll() {
 }
 
 function poissonGoals(lambda) {
-  let L = Math.exp(-lambda), k = 0, p = 1;
+  let L = Math.exp(-Math.max(0.05, lambda)), k = 0, p = 1;
   do { k++; p *= Math.random(); } while (p > L);
   return k - 1;
 }
 
-function simMatch(teamA, teamB, neutral = false) {
-  const rA = (clubs.find(c => c.name === teamA.name) || teamA).rating || 75;
-  const rB = (clubs.find(c => c.name === teamB.name) || teamB).rating || 75;
-  const diff = (rA - rB) + (neutral ? 0 : 2.5);
-  return [
-    poissonGoals(Math.max(0.3, 1.42 * Math.pow(10, diff / 26))),
-    poissonGoals(Math.max(0.3, 1.42 * Math.pow(10, -diff / 26)))
-  ];
+function simMatch(teamA, teamB, neutral = false, division = activeLeague) {
+  const homeName = teamA.name;
+  const awayName = teamB.name;
+
+  if (division === "PL") {
+    const AVG_H = 617 / 380; // ~1.624
+    const AVG_A = 446 / 380; // ~1.174
+    const variance = 0.16;
+
+    const home = getBalancedPLProfile(homeName, 0.55, 0.30);
+    const away = getBalancedPLProfile(awayName, 0.55, 0.30);
+
+    const hDrift = simState.plSeasonDrift[homeName] || { att: 1, def: 1 };
+    const aDrift = simState.plSeasonDrift[awayName] || { att: 1, def: 1 };
+
+    const hJitter = 1 + (Math.random() * 2 - 1) * variance;
+    const aJitter = 1 + (Math.random() * 2 - 1) * variance;
+
+    const lambdaH = AVG_H * ((home.hGF / 19) / AVG_H) * ((away.aGA / 19) / AVG_H) * hDrift.att * aDrift.def * hJitter;
+    const lambdaA = AVG_A * ((away.aGF / 19) / AVG_A) * ((home.hGA / 19) / AVG_A) * aDrift.att * hDrift.def * aJitter;
+
+    return [poissonGoals(lambdaH), poissonGoals(lambdaA)];
+  }
+
+  // EFL Championship (2019-20 Pure 4-Pot Chaos)
+  const AVG_H = 1.41;
+  const AVG_A = 1.23;
+  const variance = 0.20;
+  const upsetBoost = 0.08;
+
+  const homePool = SIM_CONFIG.EFL_POT_POOLS[getEFLPot(homeName)];
+  const awayPool = SIM_CONFIG.EFL_POT_POOLS[getEFLPot(awayName)];
+  const home = homePool[Math.floor(Math.random() * homePool.length)];
+  const away = awayPool[Math.floor(Math.random() * awayPool.length)];
+
+  let hJitter = 1 + (Math.random() * 2 - 1) * variance;
+  let aJitter = 1 + (Math.random() * 2 - 1) * variance;
+
+  if (Math.random() < upsetBoost) {
+    if (Math.random() < 0.5) { hJitter += 0.25; aJitter -= 0.25; }
+    else                     { aJitter += 0.25; hJitter -= 0.25; }
+  }
+
+  let lambdaH, lambdaA;
+  if (neutral) {
+    // Neutral venue (Wembley Final): average home & away scoring/conceding rates
+    const AVG_N = (AVG_H + AVG_A) / 2;
+    const hAtt = ((home.hGF + home.aGF) / 46) / AVG_N;
+    const hDef = ((home.hGA + home.aGA) / 46) / AVG_N;
+    const aAtt = ((away.hGF + away.aGF) / 46) / AVG_N;
+    const aDef = ((away.hGA + away.aGA) / 46) / AVG_N;
+    lambdaH = AVG_N * hAtt * aDef * Math.max(0.5, hJitter);
+    lambdaA = AVG_N * aAtt * hDef * Math.max(0.5, aJitter);
+  } else {
+    lambdaH = AVG_H * ((home.hGF / 23) / AVG_H) * ((away.aGA / 23) / AVG_H) * Math.max(0.5, hJitter);
+    lambdaA = AVG_A * ((away.aGF / 23) / AVG_A) * ((home.hGA / 23) / AVG_A) * Math.max(0.5, aJitter);
+  }
+
+  return [poissonGoals(lambdaH), poissonGoals(lambdaA)];
 }
 
 function saveManualScore(lg, gwIdx, mIdx) {
@@ -584,7 +807,7 @@ function simSingleMatch(lg, gwIdx, mIdx, skip = false) {
   const m = schedules[lg][gwIdx][mIdx];
   const h = standings[lg].find(t => t.name === m.homeName);
   const a = standings[lg].find(t => t.name === m.awayName);
-  const [gH, gA] = simMatch(h, a, false);
+  const [gH, gA] = simMatch(h, a, false, lg);
   m.gH = gH; m.gA = gA; m.played = true;
   if (!skip) recalculateAll();
 }
@@ -610,12 +833,11 @@ function simulateAllLeagueGWs() {
 }
 
 // ============================================================================
-// EFL 3RD–8TH PLACE PLAY-OFF BRACKET (QF: 5v8 & 6v7 -> SF: 3rd & 4th -> FINAL)
+// 5. EFL 3RD–8TH PLACE PLAY-OFF BRACKET
 // ============================================================================
 function startEFLPlayoffs() {
   if (!isLeagueComplete("EFL")) return;
   const efl = standings.EFL;
-  // Indices: 2 = 3rd, 3 = 4th, 4 = 5th, 5 = 6th, 6 = 7th, 7 = 8th
   playoffs.drawn = true;
   playoffs.qf = [
     { id: 0, label: "QF 1 (5th vs 8th — Single Leg)", team1: efl[4], team2: efl[7], score: null, winner: null, penText: "" },
@@ -639,7 +861,7 @@ function savePOQF(idx) {
 }
 
 function simPOQF() {
-  playoffs.qf.forEach(t => { t.score = simMatch(t.team1, t.team2, false); });
+  playoffs.qf.forEach(t => { t.score = simMatch(t.team1, t.team2, false, "EFL"); });
   recalculateAll();
 }
 
@@ -655,8 +877,8 @@ function savePOSF(idx) {
 
 function simPOSFLeg(leg) {
   playoffs.sf.forEach(t => {
-    if (leg === 1) t.l1 = simMatch(t.team1, t.team2, false);
-    else { const [g2, g1] = simMatch(t.team2, t.team1, false); t.l2 = [g1, g2]; }
+    if (leg === 1) t.l1 = simMatch(t.team1, t.team2, false, "EFL");
+    else { const [g2, g1] = simMatch(t.team2, t.team1, false, "EFL"); t.l2 = [g1, g2]; }
   });
   recalculateAll();
 }
@@ -670,7 +892,7 @@ function savePOFinal() {
 }
 
 function simPOFinal() {
-  playoffs.finalMatch.score = simMatch(playoffs.finalMatch.team1, playoffs.finalMatch.team2, true);
+  playoffs.finalMatch.score = simMatch(playoffs.finalMatch.team1, playoffs.finalMatch.team2, true, "EFL");
   recalculateAll();
 }
 
@@ -759,18 +981,18 @@ function renderPlayoffsTab() {
 }
 
 // ============================================================================
-// OFF-SEASON PROMOTION, RELEGATION & MANUAL LEAGUE ONE REPLACEMENTS
+// 6. OFF-SEASON PROMOTION, RELEGATION & MANUAL LEAGUE ONE REPLACEMENTS
 // ============================================================================
 function openOffSeasonModal() {
-  const plRel = standings.PL.slice(17, 20); // 18th, 19th, 20th
-  const eflAuto = standings.EFL.slice(0, 2); // 1st, 2nd
+  const plRel = standings.PL.slice(17, 20);
+  const eflAuto = standings.EFL.slice(0, 2);
   const poWin = playoffs.winner;
-  const eflRel = standings.EFL.slice(21, 24); // 22nd, 23rd, 24th
+  const eflRel = standings.EFL.slice(21, 24);
 
   document.getElementById("auto-movement-summary").innerHTML = `
     <div style="margin-bottom:6px;"><b style="color:var(--pl);">🟣 Premier League Champion:</b> 🏆 ${standings.PL[0].name} (${standings.PL[0].pts} pts)</div>
-    <div style="margin-bottom:6px;"><b style="color:var(--red);">⬇️ Relegated from PL (18th–20th) ➔ EFL Championship:</b> ${plRel.map(t => t.name).join(", ")}</div>
-    <div><b style="color:var(--green);">⬆️ Promoted from EFL ➔ Premier League:</b> ${eflAuto[0].name} (1st), ${eflAuto[1].name} (2nd), <b>${poWin.name}</b> (3–8 Play-off Winner)</div>
+    <div style="margin-bottom:6px;"><b style="color:var(--red);">⬇️ Relegated from PL (18th–20th) ➔ EFL Pot 1:</b> ${plRel.map(t => t.name).join(", ")}</div>
+    <div><b style="color:var(--green);">⬆️ Promoted from EFL ➔ Premier League (Birmingham/Blackpool/West Ham templates):</b> ${eflAuto[0].name} (1st), ${eflAuto[1].name} (2nd), <b>${poWin.name}</b> (3–8 Play-off Winner)</div>
   `;
 
   const l1Candidates = clubs.filter(c => c.division === "L1").sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
@@ -843,6 +1065,9 @@ function confirmOffSeasonAndAdvance() {
     else if (chosenL1.includes(c.name)) c.division = "EFL";
   });
 
+  // Update PL 10-11 templates & EFL 19-20 4-Pot rankings for next season
+  advanceSeasonProfiles(plRelNames, eflPromotedNames, eflRelNames, chosenL1);
+
   seasonYear++;
   closeOffSeasonModal();
   schedules = { PL: [], EFL: [] };
@@ -852,13 +1077,13 @@ function confirmOffSeasonAndAdvance() {
   document.getElementById("btn-gen-fixtures").disabled = false;
   document.getElementById("btn-next-season").disabled = true;
   document.getElementById("transition-log").innerHTML =
-    `🎉 <b>Welcome to ${currentSeasonLabel()}!</b> Promoted to PL: <b>${eflPromotedNames.join(", ")}</b> • Promoted to EFL: <b>${chosenL1.join(", ")}</b>. Click <b>1. Generate Season Fixtures</b>!`;
+    `🎉 <b>Welcome to ${currentSeasonLabel()}!</b> Promoted to PL: <b>${eflPromotedNames.join(", ")}</b> • Relegated to EFL Pot 1: <b>${plRelNames.join(", ")}</b> • Promoted to EFL Pot 4: <b>${chosenL1.join(", ")}</b>. Click <b>1. Generate Season Fixtures</b>!`;
   bootUI();
   switchTab("fixtures", document.getElementById("tabbtn-fixtures"));
 }
 
 // ============================================================================
-// UI RENDERING HELPERS
+// 7. UI RENDERING HELPERS
 // ============================================================================
 function setActiveLeague(lg) {
   activeLeague = lg;
